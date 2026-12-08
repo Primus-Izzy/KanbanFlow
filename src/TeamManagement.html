@@ -3,302 +3,212 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <title>Team Management</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <?!= include('Styles'); ?>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      color: #333;
-      background: #f5f7fa;
-      line-height: 1.5;
-      padding: 15px;
-    }
-
-    .section {
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-      padding: 18px;
-      margin-bottom: 15px;
-    }
-
-    .section-title {
-      font-weight: 600;
-      font-size: 15px;
-      color: #2c3e50;
-      margin-bottom: 12px;
+    .member-head {
       display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .member-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid #f0f0f0;
-    }
-
-    .member-item:last-child {
-      border-bottom: none;
-    }
-
-    .member-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: #3498db;
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-
-    .member-info {
-      flex: 1;
-      min-width: 0;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
     }
 
     .member-name {
       font-weight: 600;
-      color: #2c3e50;
-      font-size: 13px;
+      word-break: break-word;
     }
 
     .member-email {
       font-size: 12px;
       color: #7f8c8d;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      word-break: break-all;
     }
 
-    .member-role {
-      background: #e3f2fd;
-      color: #1976d2;
-      padding: 3px 8px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-
-    .empty-list {
-      text-align: center;
-      padding: 25px 10px;
-      color: #95a5a6;
-      font-style: italic;
-      font-size: 13px;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 600;
-      color: #2c3e50;
-      font-size: 13px;
-    }
-
-    .form-control {
-      width: 100%;
-      padding: 10px 12px;
-      border: 2px solid #e1e8ed;
-      border-radius: 8px;
-      font-size: 13px;
-      transition: all 0.2s ease;
-      background: #fafafa;
-      font-family: 'Inter', sans-serif;
-    }
-
-    .form-control:focus {
-      outline: none;
-      border-color: #3498db;
-      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
-      background: white;
-    }
-
-    .btn {
-      background: #27ae60;
-      color: white;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      display: inline-flex;
+    .member-controls {
+      display: flex;
+      gap: 8px;
       align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-      font-family: 'Inter', sans-serif;
-      width: 100%;
-      justify-content: center;
+      margin-top: 8px;
     }
 
-    .btn:hover {
-      background: #229954;
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .notice {
-      display: none;
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
-
-    .notice.error {
-      display: block;
-      background: #fee;
-      color: #d32f2f;
-      border: 1px solid #f5c6cb;
-    }
-
-    .notice.success {
-      display: block;
-      background: #e8f5e8;
-      color: #388e3c;
-      border: 1px solid #c3e6cb;
+    .member-controls select {
+      flex: 1;
     }
   </style>
 </head>
 <body>
-  <div class="section">
-    <div class="section-title"><i class="fas fa-users"></i> Team Members</div>
-    <div id="memberList"></div>
-  </div>
+  <div class="page">
+    <div class="page-title">Team members</div>
+    <p class="muted">People you can assign tasks to. Roles are labels for your team; who can open or edit the spreadsheet is controlled by its Share settings.</p>
 
-  <div class="section">
-    <div class="section-title"><i class="fas fa-user-plus"></i> Add Member</div>
-    <div id="notice" class="notice"></div>
-    <form id="addMemberForm">
+    <div id="message" class="message hidden" role="status"></div>
+
+    <form id="addForm" class="card" novalidate>
+      <div class="section-title" style="margin-top: 0;">Add a member</div>
       <div class="form-group">
         <label class="form-label" for="memberName">Name</label>
-        <input type="text" class="form-control" id="memberName" placeholder="Full name" required>
+        <input type="text" class="form-control" id="memberName" maxlength="100" placeholder="Jane Doe" required>
       </div>
       <div class="form-group">
         <label class="form-label" for="memberEmail">Email</label>
-        <input type="email" class="form-control" id="memberEmail" placeholder="name@example.com" required>
+        <input type="email" class="form-control" id="memberEmail" placeholder="jane@example.com" required>
       </div>
       <div class="form-group">
         <label class="form-label" for="memberRole">Role</label>
-        <select class="form-control" id="memberRole">
-          <option value="Member" selected>Member</option>
-          <option value="Owner">Owner</option>
-          <option value="Admin">Admin</option>
-          <option value="Viewer">Viewer</option>
-        </select>
+        <select class="form-control" id="memberRole"></select>
       </div>
-      <button type="submit" class="btn" id="submitBtn">
-        <i class="fas fa-user-plus"></i> Add Team Member
-      </button>
+      <button type="submit" class="btn btn-success" id="addButton">Add Member</button>
     </form>
+
+    <div class="toolbar" style="margin-top: 16px;">
+      <div class="section-title" style="margin: 0;">Current team</div>
+      <button class="btn-link" onclick="loadTeam()">Refresh</button>
+    </div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div>Loading team...</div>
+    </div>
+    <div id="memberList"></div>
   </div>
 
   <script>
-    let members = <?!= JSON.stringify(members).replace(/</g, '\\u003c') ?>;
+    var team = { roles: ['Owner', 'Admin', 'Member', 'Viewer'], members: [] };
 
-    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    document.getElementById('addForm').addEventListener('submit', addMember);
+    document.getElementById('memberList').addEventListener('change', function(event) {
+      if (event.target.matches('select[data-member-id]')) changeRole(event.target.getAttribute('data-member-id'), event.target.value);
+    });
+    document.getElementById('memberList').addEventListener('click', function(event) {
+      var button = event.target.closest('button[data-remove]');
+      if (button) removeMember(button.getAttribute('data-remove'));
+    });
+    fillRoles();
+    loadTeam();
 
-    function getInitials(name) {
-      return String(name || '?').split(' ').map(function(n) { return n[0]; }).join('').toUpperCase().substring(0, 2);
+    function loadTeam() {
+      document.getElementById('loading').classList.remove('hidden');
+      google.script.run
+        .withSuccessHandler(function(data) {
+          document.getElementById('loading').classList.add('hidden');
+          team = data;
+          fillRoles();
+          renderMembers();
+        })
+        .withFailureHandler(function(error) {
+          document.getElementById('loading').classList.add('hidden');
+          showMessage('Could not load the team: ' + errorText(error), 'error');
+        })
+        .getTeamData();
+    }
+
+    function fillRoles() {
+      var select = document.getElementById('memberRole');
+      var current = select.value || 'Member';
+      select.innerHTML = team.roles.map(function(role) {
+        return '<option value="' + escapeHtml(role) + '">' + escapeHtml(role) + '</option>';
+      }).join('');
+      select.value = current;
     }
 
     function renderMembers() {
-      const container = document.getElementById('memberList');
-
-      if (!members || members.length === 0) {
-        container.innerHTML = '<div class="empty-list">No team members yet. Add the first one below.</div>';
+      var list = document.getElementById('memberList');
+      if (!team.members.length) {
+        list.innerHTML = '<div class="empty-state"><h3>No members yet</h3><p>Add the people who work on your boards.</p></div>';
         return;
       }
-
-      let html = '';
-      members.forEach(function(member) {
-        html += '<div class="member-item">' +
-          '<div class="member-avatar">' + escapeHtml(getInitials(member.name)) + '</div>' +
-          '<div class="member-info">' +
-            '<div class="member-name">' + escapeHtml(member.name) + '</div>' +
-            '<div class="member-email">' + escapeHtml(member.email) + '</div>' +
-          '</div>' +
-          '<span class="member-role">' + escapeHtml(member.role) + '</span>' +
-        '</div>';
-      });
-      container.innerHTML = html;
+      list.innerHTML = team.members.map(function(member) {
+        var isMe = team.currentUser && member.email.toLowerCase() === team.currentUser.toLowerCase();
+        return '<div class="card">' +
+          '<div class="member-head"><div><div class="member-name">' + escapeHtml(member.name) + (isMe ? ' <span class="badge">You</span>' : '') + '</div>' +
+          '<div class="member-email">' + escapeHtml(member.email) + '</div></div>' +
+          '<span class="badge" title="Open tasks assigned">' + member.openTasks + ' open</span></div>' +
+          '<div class="member-controls">' +
+          '<select class="form-control" data-member-id="' + escapeHtml(member.id) + '" aria-label="Role of ' + escapeHtml(member.name) + '">' +
+          team.roles.map(function(role) {
+            return '<option value="' + escapeHtml(role) + '"' + (role === member.role ? ' selected' : '') + '>' + escapeHtml(role) + '</option>';
+          }).join('') + '</select>' +
+          '<button type="button" class="btn-link danger" data-remove="' + escapeHtml(member.id) + '">Remove</button>' +
+          '</div></div>';
+      }).join('');
     }
 
-    function refreshMembers() {
-      google.script.run
-        .withSuccessHandler(function(result) {
-          members = result || [];
-          renderMembers();
-        })
-        .getTeamMembers();
-    }
-
-    function showNotice(message, type) {
-      const notice = document.getElementById('notice');
-      notice.textContent = message;
-      notice.className = 'notice ' + type;
-      setTimeout(function() { notice.className = 'notice'; }, 4000);
-    }
-
-    document.getElementById('addMemberForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-
-      const memberData = {
-        name: document.getElementById('memberName').value.trim(),
-        email: document.getElementById('memberEmail').value.trim(),
-        role: document.getElementById('memberRole').value
-      };
-
-      if (!memberData.name || !memberData.email) {
-        showNotice('Name and email are required.', 'error');
+    function addMember(event) {
+      event.preventDefault();
+      var name = document.getElementById('memberName').value.trim();
+      var email = document.getElementById('memberEmail').value.trim();
+      if (!name || !email) {
+        showMessage('Please enter a name and an email address.', 'error');
         return;
       }
-
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-
+      var button = document.getElementById('addButton');
+      button.disabled = true;
       google.script.run
         .withSuccessHandler(function(result) {
-          submitBtn.disabled = false;
+          button.disabled = false;
           if (result && result.success) {
-            document.getElementById('addMemberForm').reset();
-            showNotice('Team member added.', 'success');
-            refreshMembers();
+            showMessage((result.reactivated ? 'Welcome back, ' : 'Added ') + name + '.', 'success');
+            document.getElementById('addForm').reset();
+            fillRoles();
+            loadTeam();
           } else {
-            showNotice('Error: ' + ((result && result.error) || 'Unknown error'), 'error');
+            showMessage((result && result.error) || 'The member could not be added.', 'error');
           }
         })
         .withFailureHandler(function(error) {
-          submitBtn.disabled = false;
-          showNotice('Error adding member: ' + error, 'error');
+          button.disabled = false;
+          showMessage('Error adding member: ' + errorText(error), 'error');
         })
-        .addTeamMember(memberData);
-    });
+        .addTeamMember({ name: name, email: email, role: document.getElementById('memberRole').value });
+    }
 
-    document.addEventListener('DOMContentLoaded', renderMembers);
+    function changeRole(memberId, role) {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result && result.success) showMessage('Role updated.', 'success');
+          else showMessage((result && result.error) || 'The role could not be changed.', 'error');
+          loadTeam();
+        })
+        .withFailureHandler(function(error) {
+          showMessage('Error changing role: ' + errorText(error), 'error');
+          loadTeam();
+        })
+        .updateTeamMember(memberId, { role: role });
+    }
+
+    function removeMember(memberId) {
+      var member = team.members.filter(function(m) { return m.id === memberId; })[0];
+      if (!member) return;
+      var note = member.openTasks ? ' Their ' + member.openTasks + ' open task(s) stay assigned to them until you reassign them in Assign Tasks.' : '';
+      if (!confirm('Remove ' + member.name + ' from the team?' + note)) return;
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result && result.success) showMessage(member.name + ' was removed.', 'success');
+          else showMessage((result && result.error) || 'The member could not be removed.', 'error');
+          loadTeam();
+        })
+        .withFailureHandler(function(error) {
+          showMessage('Error removing member: ' + errorText(error), 'error');
+        })
+        .removeTeamMember(memberId);
+    }
+
+    function showMessage(text, type) {
+      var box = document.getElementById('message');
+      box.textContent = text;
+      box.className = 'message ' + type;
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function errorText(error) {
+      return error && error.message ? error.message : String(error);
+    }
   </script>
 </body>
 </html>

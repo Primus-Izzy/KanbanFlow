@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles'); ?>
+  <style>
+    .chart-card {
+      background: white;
+      border: 1px solid #e1e8ed;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .chart-card h3 {
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .chart-card svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin-top: 8px;
+    }
+
+    .chart-axis {
+      font-size: 11px;
+      fill: #7f8c8d;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .bar-label {
+      width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      flex: 1;
+      background: #f1f3f5;
+      border-radius: 4px;
+      height: 14px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .bar-value {
+      width: 70px;
+      text-align: right;
+      color: #566573;
+    }
+
+    .num {
+      text-align: right !important;
+    }
+
+    .metric-card {
+      border: 1px solid #e1e8ed;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+
+    .metric-title {
+      font-weight: 700;
+      color: #2c3e50;
+      font-size: 15px;
+    }
+
+    .metric-basis {
+      color: #7f8c8d;
+      font-size: 12px;
+      margin: 4px 0 12px;
+    }
+
+    .metric-figures {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+    }
+
+    .metric-figure-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #2c3e50;
+    }
+
+    .metric-figure-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #7f8c8d;
+    }
+
+    .metric-sample {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #6c757d;
+    }
+
+    .metric-empty {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #6c757d;
+    }
+  </style>
+</head>
+<body data-board-id="<?= boardId ?>" data-tab="<?= initialTab ?>">
+  <div class="page">
+    <div class="toolbar">
+      <div class="page-title" style="margin: 0;">Analytics</div>
+      <select class="form-control" id="boardSelector" style="width: 240px;" onchange="changeBoard()" aria-label="Board"></select>
+      <span class="spacer" style="flex: 1;"></span>
+      <button class="btn btn-outline btn-sm" onclick="loadAnalytics()">Refresh</button>
+      <button class="btn btn-sm" onclick="backToBoard()">Back to Board</button>
+    </div>
+
+    <div id="message" class="message hidden" role="status"></div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div>Crunching numbers...</div>
+    </div>
+
+    <div id="content" class="hidden">
+      <div class="kpi-grid" id="kpis"></div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="burndown" onclick="selectTab('burndown')">Burndown</button>
+        <button class="tab" role="tab" data-tab="velocity" onclick="selectTab('velocity')">Velocity</button>
+        <button class="tab" role="tab" data-tab="team" onclick="selectTab('team')">Team Performance</button>
+        <button class="tab" role="tab" data-tab="flow" onclick="selectTab('flow')">Lead &amp; Cycle Time</button>
+      </div>
+
+      <div id="panel-burndown" class="tab-panel">
+        <div class="chart-card">
+          <h3>Open tasks, last 30 days</h3>
+          <div class="muted">Tasks on this board that were created but not yet done at the end of each day.</div>
+          <div id="burndownChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Tasks by column</h3>
+          <div id="columnBars" style="margin-top: 10px;"></div>
+        </div>
+      </div>
+
+      <div id="panel-velocity" class="tab-panel hidden">
+        <div class="chart-card">
+          <h3>Tasks completed per week</h3>
+          <div class="muted" id="velocityNote"></div>
+          <div id="velocityChart"></div>
+        </div>
+      </div>
+
+      <div id="panel-team" class="tab-panel hidden">
+        <div class="chart-card">
+          <h3>Team performance</h3>
+          <div class="muted">Open work, completed tasks and the average days from creation to done per assignee on this board.</div>
+          <div id="teamTable" style="margin-top: 10px;"></div>
+        </div>
+      </div>
+
+      <div id="panel-flow" class="tab-panel hidden">
+        <div class="chart-card">
+          <h3>Lead time and cycle time</h3>
+          <div class="muted">Measured only from the transitions recorded in the Activity Log; tasks whose history is not in the log are left out, and each figure shows how many tasks it is based on.</div>
+          <div id="flowContent" style="margin-top: 10px;"><div class="muted">Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="empty" class="empty-state hidden">
+      <h3>No boards yet</h3>
+      <p>Analytics are calculated from the tasks on a board. Create a board and add a few tasks first.</p>
+      <button class="btn btn-success" onclick="createBoard()">+ Create Board</button>
+    </div>
+  </div>
+
+  <script>
+    var view = {
+      boardId: document.body.getAttribute('data-board-id') || '',
+      tab: document.body.getAttribute('data-tab') || 'burndown',
+      data: null
+    };
+
+    loadAnalytics();
+
+    function loadAnalytics() {
+      showState('loading');
+      google.script.run
+        .withSuccessHandler(function(data) {
+          view.data = data;
+          if (!data || !data.currentBoard) {
+            showState('empty');
+            return;
+          }
+          view.boardId = data.currentBoard.id;
+          renderBoards();
+          renderAll();
+          showState('content');
+          selectTab(view.tab);
+        })
+        .withFailureHandler(function(error) {
+          showState('none');
+          showMessage('Could not load analytics: ' + errorText(error), 'error');
+        })
+        .getAnalyticsData(view.boardId);
+    }
+
+    function renderBoards() {
+      document.getElementById('boardSelector').innerHTML = view.data.boards.map(function(board) {
+        return '<option value="' + escapeHtml(board.id) + '"' + (board.id === view.boardId ? ' selected' : '') + '>' + escapeHtml(board.name) + '</option>';
+      }).join('');
+    }
+
+    function renderAll() {
+      var a = view.data.analytics;
+      var kpis = [
+        ['Total tasks', a.totalTasks],
+        ['Open', a.openTasks],
+        ['Done', a.completedTasks],
+        ['Overdue', a.overdueTasks],
+        ['Avg days to done', a.completedTasks ? a.averageCycleTime + ' d' : '-'],
+        ['Avg per week', a.averageVelocity]
+      ];
+      document.getElementById('kpis').innerHTML = kpis.map(function(kpi) {
+        return '<div class="kpi"><div class="kpi-value">' + escapeHtml(kpi[1]) + '</div><div class="kpi-label">' + escapeHtml(kpi[0]) + '</div></div>';
+      }).join('');
+
+      document.getElementById('burndownChart').innerHTML = lineChart(a.burndownData);
+      var maxColumn = Math.max.apply(null, a.columns.map(function(c) { return c.count; }).concat([1]));
+      document.getElementById('columnBars').innerHTML = a.columns.map(function(column) {
+        var limit = column.wipLimit ? ' / ' + column.wipLimit : '';
+        var doneMark = column.name === a.doneColumn && !/^done$/i.test(column.name) ? ' (done)' : '';
+        return barRow(column.name + doneMark, column.count, maxColumn, safeColor(column.color), column.count + limit);
+      }).join('');
+
+      var total = a.velocityData.reduce(function(sum, week) { return sum + week.completed; }, 0);
+      document.getElementById('velocityNote').textContent = total ?
+        total + ' task(s) finished in the last 12 weeks, ' + a.averageVelocity + ' per week on average. Weeks end on ' + a.todayLabel + '.' :
+        'No tasks were moved to "' + a.doneColumn + '" in the last 12 weeks.';
+      document.getElementById('velocityChart').innerHTML = barChart(a.velocityData);
+      renderTeam(a.teamPerformance);
+      loadFlow();
+    }
+
+    // Lead and cycle time are read from the Activity Log by the server.
+    function loadFlow() {
+      var container = document.getElementById('flowContent');
+      container.innerHTML = '<div class="muted">Reading the Activity Log...</div>';
+      google.script.run
+        .withSuccessHandler(function(metrics) {
+          if (!metrics || metrics.success === false) {
+            container.textContent = 'The Activity Log could not be read: ' + ((metrics && metrics.error) || 'no metrics were returned');
+            return;
+          }
+          var done = metrics.doneColumn || 'the done column';
+          var start = metrics.startColumn || 'the start column';
+          container.innerHTML =
+            metricBlock('Lead time', 'From the recorded creation of a task to its first recorded move into "' + done + '".', metrics.leadTime) +
+            metricBlock('Cycle time', 'From the first recorded move into "' + start + '" to the move into "' + done + '". Change the start column in Settings.', metrics.cycleTime) +
+            '<div class="muted">' + escapeHtml(metrics.note || '') + '</div>';
+        })
+        .withFailureHandler(function(error) {
+          container.textContent = 'The Activity Log could not be read: ' + errorText(error);
+        })
+        .getFlowMetrics(view.boardId);
+    }
+
+    // Every figure was computed from Activity Log rows; when no row qualifies the card says so.
+    function metricBlock(title, basis, metric) {
+      var measure = metric || { sampleSize: 0 };
+      var head = '<div class="metric-card"><div class="metric-title">' + escapeHtml(title) + '</div><div class="metric-basis">' + escapeHtml(basis) + '</div>';
+      if (!measure.sampleSize) {
+        return head + '<div class="metric-empty">Not enough recorded history yet: the Activity Log holds no qualifying transitions for this board, so there is no ' +
+          escapeHtml(title.toLowerCase()) + ' to report.</div></div>';
+      }
+      var figures = [['Average', measure.averageDays], ['Median', measure.medianDays], ['Fastest', measure.minDays], ['Slowest', measure.maxDays]];
+      return head + '<div class="metric-figures">' + figures.map(function(f) {
+        return '<div><div class="metric-figure-value">' + escapeHtml(f[1] + ' d') + '</div><div class="metric-figure-label">' + escapeHtml(f[0]) + '</div></div>';
+      }).join('') + '</div><div class="metric-sample">Sample size: ' + measure.sampleSize +
+        (measure.sampleSize === 1 ? ' task' : ' tasks') + ' with a complete recorded history.</div></div>';
+    }
+
+    function lineChart(points) {
+      var width = 860, height = 240, left = 36, right = 12, top = 12, bottom = 30;
+      var max = Math.max.apply(null, points.map(function(p) { return p.remaining; }).concat([1]));
+      var tick = Math.max(1, Math.ceil(max / 4));
+      var topValue = tick * 4;
+      var step = (width - left - right) / Math.max(1, points.length - 1);
+      var y = function(v) { return top + (height - top - bottom) * (1 - v / topValue); };
+      var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Open tasks per day">';
+      for (var t = 0; t <= topValue; t += tick) {
+        svg += '<line x1="' + left + '" x2="' + (width - right) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="#edf1f4"/>' +
+          '<text class="chart-axis" x="' + (left - 6) + '" y="' + (y(t) + 3) + '" text-anchor="end">' + t + '</text>';
+      }
+      var path = points.map(function(p, i) {
+        return (i ? 'L' : 'M') + (left + i * step).toFixed(1) + ' ' + y(p.remaining).toFixed(1);
+      }).join(' ');
+      svg += '<path d="' + path + '" fill="none" stroke="#3498db" stroke-width="2.5"/>';
+      points.forEach(function(p, i) {
+        var x = (left + i * step).toFixed(1);
+        svg += '<circle cx="' + x + '" cy="' + y(p.remaining).toFixed(1) + '" r="2.5" fill="#3498db"><title>' + escapeHtml(p.label + ': ' + p.remaining + ' open') + '</title></circle>';
+        if (i % 5 === 0 || i === points.length - 1) {
+          svg += '<text class="chart-axis" x="' + x + '" y="' + (height - 10) + '" text-anchor="middle">' + escapeHtml(p.label) + '</text>';
+        }
+      });
+      return svg + '</svg>';
+    }
+
+    function barChart(weeks) {
+      var width = 860, height = 240, left = 36, right = 12, top = 12, bottom = 30;
+      var max = Math.max.apply(null, weeks.map(function(w) { return w.completed; }).concat([1]));
+      var tick = Math.max(1, Math.ceil(max / 4));
+      var topValue = tick * 4;
+      var slot = (width - left - right) / weeks.length;
+      var y = function(v) { return top + (height - top - bottom) * (1 - v / topValue); };
+      var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Tasks completed per week">';
+      for (var t = 0; t <= topValue; t += tick) {
+        svg += '<line x1="' + left + '" x2="' + (width - right) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="#edf1f4"/>' +
+          '<text class="chart-axis" x="' + (left - 6) + '" y="' + (y(t) + 3) + '" text-anchor="end">' + t + '</text>';
+      }
+      weeks.forEach(function(week, i) {
+        var x = left + i * slot + slot * 0.2;
+        var barHeight = y(0) - y(week.completed);
+        svg += '<rect x="' + x.toFixed(1) + '" y="' + y(week.completed).toFixed(1) + '" width="' + (slot * 0.6).toFixed(1) + '" height="' + barHeight.toFixed(1) + '" rx="3" fill="#27ae60">' +
+          '<title>' + escapeHtml('Week of ' + week.week + ': ' + week.completed + ' done' + (week.hours ? ', ' + week.hours + ' estimated hours' : '')) + '</title></rect>';
+        if (week.completed) {
+          svg += '<text class="chart-axis" x="' + (x + slot * 0.3).toFixed(1) + '" y="' + (y(week.completed) - 4).toFixed(1) + '" text-anchor="middle">' + week.completed + '</text>';
+        }
+        svg += '<text class="chart-axis" x="' + (x + slot * 0.3).toFixed(1) + '" y="' + (height - 10) + '" text-anchor="middle">' + escapeHtml(week.week) + '</text>';
+      });
+      return svg + '</svg>';
+    }
+
+    function renderTeam(rows) {
+      var container = document.getElementById('teamTable');
+      if (!rows.length) {
+        container.innerHTML = '<div class="empty-state"><p>No tasks or team members yet.</p></div>';
+        return;
+      }
+      container.innerHTML = '<table class="table"><thead><tr><th>Assignee</th><th class="num">Open</th><th class="num">Overdue</th>' +
+        '<th class="num">Done</th><th class="num">Open est. hours</th><th class="num">Actual hours (done)</th><th class="num">Avg days to done</th></tr></thead><tbody>' +
+        rows.map(function(row) {
+          return '<tr><td><strong>' + escapeHtml(row.name) + '</strong>' + (row.email && row.email !== row.name ? '<div class="muted">' + escapeHtml(row.email) + '</div>' : '') + '</td>' +
+            '<td class="num">' + row.open + '</td>' +
+            '<td class="num"' + (row.overdue ? ' style="color:#e74c3c;font-weight:600"' : '') + '>' + row.overdue + '</td>' +
+            '<td class="num">' + row.completed + '</td>' +
+            '<td class="num">' + row.openHours + '</td>' +
+            '<td class="num">' + row.actualHours + '</td>' +
+            '<td class="num">' + (row.averageCycleTime === null ? '-' : row.averageCycleTime) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    function barRow(label, value, max, color, text) {
+      var width = max ? Math.round(value / max * 100) : 0;
+      return '<div class="bar-row"><div class="bar-label" title="' + escapeHtml(label) + '">' + escapeHtml(label) + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + width + '%;background:' + color + '"></div></div>' +
+        '<div class="bar-value">' + escapeHtml(text) + '</div></div>';
+    }
+
+    function selectTab(tab) {
+      if (['burndown', 'velocity', 'team', 'flow'].indexOf(tab) === -1) tab = 'burndown';
+      view.tab = tab;
+      document.querySelectorAll('.tab').forEach(function(button) {
+        var active = button.getAttribute('data-tab') === tab;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach(function(panel) {
+        panel.classList.toggle('hidden', panel.id !== 'panel-' + tab);
+      });
+    }
+
+    function changeBoard() {
+      view.boardId = document.getElementById('boardSelector').value;
+      loadAnalytics();
+    }
+
+    function backToBoard() {
+      google.script.run
+        .withFailureHandler(function(error) { showMessage('Could not open the board: ' + errorText(error), 'error'); })
+        .showKanbanBoard(view.boardId);
+    }
+
+    function createBoard() {
+      google.script.run
+        .withFailureHandler(function(error) { showMessage('Could not open the board editor: ' + errorText(error), 'error'); })
+        .showAddBoard();
+    }
+
+    function showState(name) {
+      document.getElementById('loading').classList.toggle('hidden', name !== 'loading');
+      document.getElementById('content').classList.toggle('hidden', name !== 'content');
+      document.getElementById('empty').classList.toggle('hidden', name !== 'empty');
+    }
+
+    function showMessage(text, type) {
+      var box = document.getElementById('message');
+      box.textContent = text;
+      box.className = 'message ' + type;
+    }
+
+    function safeColor(color) {
+      return /^#[0-9a-f]{6}$/i.test(color) ? color : '#3498db';
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function errorText(error) {
+      return error && error.message ? error.message : String(error);
+    }
+  </script>
+</body>
+</html>

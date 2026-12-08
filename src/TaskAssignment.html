@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles'); ?>
+  <style>
+    .workload {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .workload-chip {
+      background: white;
+      border: 1px solid #e1e8ed;
+      border-radius: 16px;
+      padding: 4px 12px;
+      font-size: 12px;
+    }
+
+    .workload-chip strong {
+      color: #3498db;
+    }
+
+    .task-table-wrap {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid #e1e8ed;
+      border-radius: 8px;
+    }
+
+    .task-table-wrap select {
+      min-width: 190px;
+    }
+
+    tr.changed td {
+      background: #fffbea;
+    }
+
+    .overdue {
+      color: #e74c3c;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body data-board-id="<?= boardId ?>">
+  <div class="page">
+    <div class="toolbar">
+      <div class="page-title" style="margin: 0;">Assign tasks</div>
+      <select class="form-control" id="boardSelector" style="width: 220px;" onchange="changeBoard()" aria-label="Board"></select>
+      <label class="checkbox-row" style="margin: 0;">
+        <input type="checkbox" id="unassignedOnly" onchange="renderTasks()"> Only unassigned tasks
+      </label>
+    </div>
+
+    <div id="message" class="message hidden" role="status"></div>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div>Loading tasks...</div>
+    </div>
+
+    <div id="content" class="hidden">
+      <div class="muted" style="margin-bottom: 6px;">Open tasks per person, across all boards:</div>
+      <div class="workload" id="workload"></div>
+      <div class="task-table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Task</th><th>Column</th><th>Priority</th><th>Due</th><th>Assignee</th></tr>
+          </thead>
+          <tbody id="taskRows"></tbody>
+        </table>
+      </div>
+      <div id="emptyTasks" class="empty-state hidden"></div>
+    </div>
+
+    <div class="actions">
+      <span class="muted spacer" id="changeCount"></span>
+      <button class="btn btn-outline" onclick="closeDialog()">Close</button>
+      <button class="btn btn-success" id="saveButton" onclick="saveAssignments()" disabled>Save Assignments</button>
+    </div>
+  </div>
+
+  <script>
+    var page = {
+      boardId: document.body.getAttribute('data-board-id') || '',
+      data: null,
+      changes: {}
+    };
+
+    document.getElementById('taskRows').addEventListener('change', function(event) {
+      var select = event.target;
+      if (!select.matches('select[data-task-id]')) return;
+      var taskId = select.getAttribute('data-task-id');
+      var task = page.data.tasks.filter(function(t) { return t.id === taskId; })[0];
+      if (task && select.value.toLowerCase() !== task.assignee.toLowerCase()) page.changes[taskId] = select.value;
+      else delete page.changes[taskId];
+      select.closest('tr').classList.toggle('changed', taskId in page.changes);
+      updateChangeCount();
+    });
+    loadData();
+
+    function loadData() {
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(function(data) {
+          showLoading(false);
+          page.data = data;
+          page.changes = {};
+          page.boardId = data.currentBoard ? data.currentBoard.id : '';
+          renderBoards();
+          renderWorkload();
+          renderTasks();
+          updateChangeCount();
+        })
+        .withFailureHandler(function(error) {
+          showLoading(false);
+          showMessage('Could not load tasks: ' + errorText(error), 'error');
+        })
+        .getTaskAssignmentData(page.boardId);
+    }
+
+    function renderBoards() {
+      var selector = document.getElementById('boardSelector');
+      if (!page.data.boards.length) {
+        selector.innerHTML = '<option value="">No boards yet</option>';
+        return;
+      }
+      selector.innerHTML = page.data.boards.map(function(board) {
+        return '<option value="' + escapeHtml(board.id) + '"' + (board.id === page.boardId ? ' selected' : '') + '>' + escapeHtml(board.name) + '</option>';
+      }).join('');
+    }
+
+    function renderWorkload() {
+      var chips = page.data.members.map(function(member) {
+        return '<span class="workload-chip">' + escapeHtml(member.name) + ': <strong>' + member.openTasks + '</strong> open' +
+          (member.openHours ? ' (' + member.openHours + ' h)' : '') + '</span>';
+      });
+      chips.push('<span class="workload-chip">Unassigned: <strong>' + page.data.unassignedOpen + '</strong></span>');
+      document.getElementById('workload').innerHTML = page.data.members.length ? chips.join('') :
+        '<span class="muted">No team members yet. Add people in Team &gt; Manage Members.</span>';
+    }
+
+    function renderTasks() {
+      var rows = document.getElementById('taskRows');
+      var empty = document.getElementById('emptyTasks');
+      if (!page.data) return;
+      var onlyUnassigned = document.getElementById('unassignedOnly').checked;
+      var tasks = page.data.tasks.filter(function(task) {
+        return !onlyUnassigned || !task.assignee || page.changes[task.id] !== undefined;
+      });
+      if (!page.data.currentBoard) {
+        rows.innerHTML = '';
+        empty.innerHTML = '<h3>No boards yet</h3><p>Create a board first (Quick Actions &gt; Add Board).</p>';
+        empty.classList.remove('hidden');
+        return;
+      }
+      if (!tasks.length) {
+        rows.innerHTML = '';
+        empty.innerHTML = '<h3>Nothing to assign</h3><p>' + (onlyUnassigned ? 'Every open task on this board has an assignee.' : 'This board has no open tasks.') + '</p>';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      rows.innerHTML = tasks.map(function(task) {
+        var current = page.changes[task.id] !== undefined ? page.changes[task.id] : task.assignee;
+        return '<tr' + (page.changes[task.id] !== undefined ? ' class="changed"' : '') + '>' +
+          '<td><strong>' + escapeHtml(task.title) + '</strong><div class="muted">' + escapeHtml(task.id) + '</div></td>' +
+          '<td>' + escapeHtml(task.column) + '</td>' +
+          '<td><span class="badge priority-' + escapeHtml(task.priority) + '">' + escapeHtml(task.priority) + '</span></td>' +
+          '<td' + (task.due_status === 'overdue' ? ' class="overdue"' : '') + '>' + escapeHtml(task.due_label || '-') + '</td>' +
+          '<td>' + assigneeSelect(task, current) + '</td></tr>';
+      }).join('');
+    }
+
+    function assigneeSelect(task, current) {
+      var html = '<select class="form-control" data-task-id="' + escapeHtml(task.id) + '" aria-label="Assignee for ' + escapeHtml(task.title) + '">' +
+        '<option value="">Unassigned</option>';
+      var found = !current;
+      page.data.members.forEach(function(member) {
+        var selected = current && member.email.toLowerCase() === current.toLowerCase();
+        if (selected) found = true;
+        html += '<option value="' + escapeHtml(member.email) + '"' + (selected ? ' selected' : '') + '>' +
+          escapeHtml(member.name + ' (' + member.openTasks + ' open)') + '</option>';
+      });
+      if (!found) html += '<option value="' + escapeHtml(current) + '" selected>' + escapeHtml(current + ' (not a team member)') + '</option>';
+      return html + '</select>';
+    }
+
+    function updateChangeCount() {
+      var count = Object.keys(page.changes).length;
+      document.getElementById('changeCount').textContent = count ? count + ' unsaved change(s)' : '';
+      document.getElementById('saveButton').disabled = count === 0;
+    }
+
+    function changeBoard() {
+      var selected = document.getElementById('boardSelector').value;
+      if (!selected || selected === page.boardId) return;
+      if (Object.keys(page.changes).length && !confirm('Discard your unsaved assignment changes?')) {
+        document.getElementById('boardSelector').value = page.boardId;
+        return;
+      }
+      page.boardId = selected;
+      loadData();
+    }
+
+    function saveAssignments() {
+      var assignments = Object.keys(page.changes).map(function(taskId) {
+        return { taskId: taskId, assignee: page.changes[taskId] };
+      });
+      if (!assignments.length) return;
+      var button = document.getElementById('saveButton');
+      button.disabled = true;
+      button.textContent = 'Saving...';
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.textContent = 'Save Assignments';
+          if (result && result.success) {
+            showMessage(result.updated + ' task(s) updated.', 'success');
+            loadData();
+          } else {
+            button.disabled = false;
+            showMessage((result && result.error) || 'The assignments could not be saved.', 'error');
+          }
+        })
+        .withFailureHandler(function(error) {
+          button.disabled = false;
+          button.textContent = 'Save Assignments';
+          showMessage('Error saving assignments: ' + errorText(error), 'error');
+        })
+        .assignTasks(assignments);
+    }
+
+    function closeDialog() {
+      if (Object.keys(page.changes).length && !confirm('Close without saving your assignment changes?')) return;
+      google.script.host.close();
+    }
+
+    function showLoading(on) {
+      document.getElementById('loading').classList.toggle('hidden', !on);
+      document.getElementById('content').classList.toggle('hidden', on);
+    }
+
+    function showMessage(text, type) {
+      var box = document.getElementById('message');
+      box.textContent = text;
+      box.className = 'message ' + type;
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function errorText(error) {
+      return error && error.message ? error.message : String(error);
+    }
+  </script>
+</body>
+</html>

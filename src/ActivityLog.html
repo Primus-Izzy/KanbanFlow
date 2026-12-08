@@ -3,108 +3,30 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <title>Activity Log</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <?!= include('Styles'); ?>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      color: #333;
-      background: #f5f7fa;
-      line-height: 1.5;
-      padding: 15px;
-    }
-
-    .header-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .header-title {
-      font-weight: 600;
-      font-size: 15px;
-      color: #2c3e50;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-refresh {
-      background: transparent;
-      color: #3498db;
-      border: 1px solid #3498db;
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-      font-family: 'Inter', sans-serif;
-    }
-
-    .btn-refresh:hover {
-      background: #3498db;
-      color: white;
-    }
-
-    .activity-list {
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-      padding: 5px 18px;
-    }
-
     .activity-item {
-      padding: 12px 0;
-      border-bottom: 1px solid #f0f0f0;
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
+      border-left: 3px solid #3498db;
+      background: white;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
     }
 
-    .activity-item:last-child {
-      border-bottom: none;
-    }
+    .activity-item.task { border-left-color: #4285f4; }
+    .activity-item.board { border-left-color: #34a853; }
+    .activity-item.member { border-left-color: #ff9800; }
+    .activity-item.settings,
+    .activity-item.setup { border-left-color: #9c27b0; }
 
-    .activity-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #e3f2fd;
-      color: #1976d2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    .activity-icon.task { background: #e3f2fd; color: #1976d2; }
-    .activity-icon.board { background: #e8f5e8; color: #388e3c; }
-    .activity-icon.member { background: #fff3e0; color: #f57c00; }
-
-    .activity-body {
-      flex: 1;
-      min-width: 0;
+    .activity-action {
+      font-weight: 600;
     }
 
     .activity-details {
-      font-size: 13px;
-      color: #2c3e50;
-      word-wrap: break-word;
+      color: #34495e;
+      word-break: break-word;
     }
 
     .activity-meta {
@@ -112,74 +34,93 @@
       color: #95a5a6;
       margin-top: 2px;
     }
-
-    .empty-list {
-      text-align: center;
-      padding: 30px 10px;
-      color: #95a5a6;
-      font-style: italic;
-      font-size: 13px;
-    }
   </style>
 </head>
 <body>
-  <div class="header-bar">
-    <div class="header-title"><i class="fas fa-history"></i> Recent Activity</div>
-    <button class="btn-refresh" onclick="refreshActivity()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  <div class="page">
+    <div class="page-title">Activity log</div>
+    <p class="muted">Every change made through KanbanFlow, newest first. The full history is in the KanbanFlow Activity sheet.</p>
+
+    <div class="toolbar">
+      <select class="form-control" id="typeFilter" style="flex: 1;" onchange="renderActivity()" aria-label="Filter by type">
+        <option value="">All activity</option>
+        <option value="task">Tasks</option>
+        <option value="board">Boards</option>
+        <option value="member">Team</option>
+        <option value="settings">Settings and setup</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="loadActivity()">Refresh</button>
+    </div>
+
+    <div id="message" class="message hidden" role="status"></div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div>Loading activity...</div>
+    </div>
+    <div id="activityList"></div>
+    <p class="muted" id="footer"></p>
   </div>
 
-  <div class="activity-list" id="activityList"></div>
-
   <script>
-    let activities = <?!= JSON.stringify(activities).replace(/</g, '\\u003c') ?>;
+    var LIMIT = 100;
+    var activities = [];
 
-    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    loadActivity();
 
-    function iconFor(entityType) {
-      if (entityType === 'board') return { cls: 'board', icon: 'fa-columns' };
-      if (entityType === 'member') return { cls: 'member', icon: 'fa-user' };
-      return { cls: 'task', icon: 'fa-tasks' };
-    }
-
-    function formatTimestamp(ts) {
-      if (!ts) return '';
-      const date = new Date(ts);
-      if (isNaN(date.getTime())) return String(ts);
-      return date.toLocaleString();
-    }
-
-    function renderActivities() {
-      const container = document.getElementById('activityList');
-
-      if (!activities || activities.length === 0) {
-        container.innerHTML = '<div class="empty-list">No activity recorded yet.</div>';
-        return;
-      }
-
-      let html = '';
-      activities.forEach(function(activity) {
-        const icon = iconFor(activity.entity_type);
-        html += '<div class="activity-item">' +
-          '<div class="activity-icon ' + icon.cls + '"><i class="fas ' + icon.icon + '"></i></div>' +
-          '<div class="activity-body">' +
-            '<div class="activity-details">' + escapeHtml(activity.details || activity.action) + '</div>' +
-            '<div class="activity-meta">' + escapeHtml(activity.user) + ' &middot; ' + escapeHtml(formatTimestamp(activity.timestamp)) + '</div>' +
-          '</div>' +
-        '</div>';
-      });
-      container.innerHTML = html;
-    }
-
-    function refreshActivity() {
+    function loadActivity() {
+      document.getElementById('loading').classList.remove('hidden');
       google.script.run
-        .withSuccessHandler(function(result) {
-          activities = result || [];
-          renderActivities();
+        .withSuccessHandler(function(items) {
+          document.getElementById('loading').classList.add('hidden');
+          document.getElementById('message').classList.add('hidden');
+          activities = items || [];
+          renderActivity();
         })
-        .getRecentActivity(50);
+        .withFailureHandler(function(error) {
+          document.getElementById('loading').classList.add('hidden');
+          var box = document.getElementById('message');
+          box.textContent = 'Could not load the activity log: ' + errorText(error);
+          box.className = 'message error';
+        })
+        .getRecentActivity(LIMIT);
     }
 
-    document.addEventListener('DOMContentLoaded', renderActivities);
+    function renderActivity() {
+      var type = document.getElementById('typeFilter').value;
+      var items = activities.filter(function(item) {
+        if (!type) return true;
+        if (type === 'settings') return item.entity_type === 'settings' || item.entity_type === 'setup';
+        return item.entity_type === type;
+      });
+      var list = document.getElementById('activityList');
+      if (!items.length) {
+        list.innerHTML = '<div class="empty-state"><h3>No activity yet</h3><p>' +
+          (activities.length ? 'Nothing matches this filter.' : 'Changes you make on your boards will show up here.') + '</p></div>';
+      } else {
+        list.innerHTML = items.map(function(item) {
+          return '<div class="activity-item ' + escapeHtml(item.entity_type) + '">' +
+            '<div class="activity-action">' + escapeHtml(item.action_label) + '</div>' +
+            (item.details ? '<div class="activity-details">' + escapeHtml(item.details) + '</div>' : '') +
+            '<div class="activity-meta">' + escapeHtml(item.user_name) + (item.timestamp_label ? ' &middot; ' + escapeHtml(item.timestamp_label) : '') + '</div>' +
+            '</div>';
+        }).join('');
+      }
+      document.getElementById('footer').textContent = activities.length >= LIMIT ?
+        'Showing the latest ' + LIMIT + ' entries.' : '';
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function errorText(error) {
+      return error && error.message ? error.message : String(error);
+    }
   </script>
 </body>
 </html>

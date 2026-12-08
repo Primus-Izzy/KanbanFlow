@@ -3,261 +3,156 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <title>KanbanFlow Settings</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      color: #333;
-      background: #f5f7fa;
-      line-height: 1.5;
-      padding: 15px;
-    }
-
-    .section {
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-      padding: 18px;
-      margin-bottom: 15px;
-    }
-
-    .section-title {
-      font-weight: 600;
-      font-size: 15px;
-      color: #2c3e50;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 600;
-      color: #2c3e50;
-      font-size: 13px;
-    }
-
-    .form-hint {
-      font-size: 12px;
-      color: #7f8c8d;
-      margin-top: 6px;
-    }
-
-    .form-control {
-      width: 100%;
-      padding: 10px 12px;
-      border: 2px solid #e1e8ed;
-      border-radius: 8px;
-      font-size: 13px;
-      transition: all 0.2s ease;
-      background: #fafafa;
-      font-family: 'Inter', sans-serif;
-    }
-
-    .form-control:focus {
-      outline: none;
-      border-color: #3498db;
-      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
-      background: white;
-    }
-
-    .btn {
-      background: #27ae60;
-      color: white;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-      font-family: 'Inter', sans-serif;
-      width: 100%;
-      justify-content: center;
-    }
-
-    .btn:hover {
-      background: #229954;
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .notice {
-      display: none;
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
-
-    .notice.error {
-      display: block;
-      background: #fee;
-      color: #d32f2f;
-      border: 1px solid #f5c6cb;
-    }
-
-    .notice.success {
-      display: block;
-      background: #e8f5e8;
-      color: #388e3c;
-      border: 1px solid #c3e6cb;
-    }
-  </style>
+  <?!= include('Styles'); ?>
 </head>
 <body>
-  <div class="section">
-    <div class="section-title"><i class="fas fa-cog"></i> Settings</div>
-    <div id="notice" class="notice"></div>
-    <form id="settingsForm">
+  <div class="page">
+    <div class="page-title">KanbanFlow settings</div>
+    <p class="muted">These settings are saved in this spreadsheet and apply to everyone who uses KanbanFlow in it.</p>
+
+    <div id="message" class="message hidden" role="status"></div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div>Loading settings...</div>
+    </div>
+
+    <form id="settingsForm" class="hidden" novalidate>
       <div class="form-group">
-        <label class="form-label" for="defaultBoard">Default Board</label>
-        <select class="form-control" id="defaultBoard">
-          <option value="">First board (automatic)</option>
-        </select>
-        <div class="form-hint">The board that opens when you launch the Kanban board.</div>
+        <label class="form-label" for="defaultBoard">Board to open first</label>
+        <select class="form-control" id="defaultBoard"></select>
+        <div class="muted">Used by Open Kanban Board, Add Task, Assign Tasks and Analytics.</div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="wipEnforcement">WIP Limit Enforcement</label>
+        <label class="form-label" for="wipEnforcement">WIP limit enforcement</label>
         <select class="form-control" id="wipEnforcement"></select>
-        <div class="form-hint">What happens when a card would push a column past its WIP limit. Columns with no limit set are unlimited.</div>
+        <div class="muted">What happens when a card would push a column past its WIP limit. Columns with no limit are unlimited.</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="swimlaneField">Swimlanes</label>
         <select class="form-control" id="swimlaneField"></select>
-        <div class="form-hint">Groups the board into horizontal lanes on a field the cards already carry.</div>
+        <div class="muted">Groups the board into horizontal lanes on a field the cards already carry. A card with several labels is shown in the lane of its first label.</div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="startColumn">Cycle Time Start Column</label>
-        <select class="form-control" id="startColumn">
-          <option value="">First column after the backlog (automatic)</option>
-        </select>
-        <div class="form-hint">Cycle time is measured from the first recorded move into this column.</div>
+        <label class="form-label" for="startColumn">Cycle time start column</label>
+        <select class="form-control" id="startColumn"></select>
+        <div class="muted">Cycle time is measured from the first recorded move into this column. The list shows the columns of the board chosen above.</div>
       </div>
 
-      <button type="submit" class="btn" id="submitBtn">
-        <i class="fas fa-save"></i> Save Settings
-      </button>
+      <label class="checkbox-row">
+        <input type="checkbox" id="autoAssign">
+        <span><strong>Assign new tasks to their creator</strong><br><span class="muted">A task created without an assignee is assigned to the person who created it.</span></span>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-success" id="saveButton">Save Settings</button>
+      </div>
     </form>
+
+    <div class="section-title">Where your data lives</div>
+    <p class="muted">KanbanFlow keeps everything in this spreadsheet: the KanbanFlow Tasks, Boards, Members and Activity sheets. You can sort, filter or chart those sheets like any other data; keep the header row so KanbanFlow can find its columns.</p>
+    <p class="muted" id="versionInfo"></p>
   </div>
 
   <script>
-    const SETTINGS = <?!= JSON.stringify(settings).replace(/</g, '\\u003c') ?>;
-    const BOARDS = <?!= JSON.stringify(boards).replace(/</g, '\\u003c') ?>;
-    const WIP_MODES = <?!= JSON.stringify(wipModes).replace(/</g, '\\u003c') ?>;
-    const SWIMLANE_FIELDS = <?!= JSON.stringify(swimlaneFields).replace(/</g, '\\u003c') ?>;
+    document.getElementById('settingsForm').addEventListener('submit', saveSettingsForm);
+    loadSettings();
 
-    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-
-    function addOptions(selectId, options, selectedValue) {
-      const select = document.getElementById(selectId);
-      (options || []).forEach(function(option) {
-        const el = document.createElement('option');
-        el.value = option.value;
-        el.textContent = option.label;
-        el.selected = option.value === selectedValue;
-        select.appendChild(el);
-      });
-    }
-
-    function init() {
-      const select = document.getElementById('defaultBoard');
-      (BOARDS || []).forEach(function(board) {
-        const option = document.createElement('option');
-        option.value = board.id;
-        option.textContent = board.name;
-        option.selected = SETTINGS && SETTINGS.defaultBoard === board.id;
-        select.appendChild(option);
-      });
-
-      addOptions('wipEnforcement', WIP_MODES, SETTINGS ? SETTINGS.wipEnforcement : 'warn');
-      addOptions('swimlaneField', SWIMLANE_FIELDS, SETTINGS ? SETTINGS.swimlaneField : 'none');
-      renderStartColumns();
-      select.addEventListener('change', renderStartColumns);
-    }
-
-    // The start column list follows the board the settings point at, so it only
-    // ever offers columns that board really has.
-    function renderStartColumns() {
-      const boardId = document.getElementById('defaultBoard').value;
-      const board = (BOARDS || []).find(function(b) { return b.id === boardId; }) || (BOARDS || [])[0];
-      const columns = (board && board.columns) ? board.columns : [];
-      const select = document.getElementById('startColumn');
-      const chosen = select.value || (SETTINGS ? SETTINGS.startColumn : '');
-
-      select.innerHTML = '';
-      const auto = document.createElement('option');
-      auto.value = '';
-      auto.textContent = 'First column after the backlog (automatic)';
-      auto.selected = !chosen;
-      select.appendChild(auto);
-
-      columns.forEach(function(column) {
-        const option = document.createElement('option');
-        option.value = column.name;
-        option.textContent = column.name;
-        option.selected = chosen === column.name;
-        select.appendChild(option);
-      });
-    }
-
-    function showNotice(message, type) {
-      const notice = document.getElementById('notice');
-      notice.textContent = message;
-      notice.className = 'notice ' + type;
-      setTimeout(function() { notice.className = 'notice'; }, 4000);
-    }
-
-    document.getElementById('settingsForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-
-      const updated = Object.assign({}, SETTINGS || {}, {
-        defaultBoard: document.getElementById('defaultBoard').value || null,
-        wipEnforcement: document.getElementById('wipEnforcement').value,
-        swimlaneField: document.getElementById('swimlaneField').value,
-        startColumn: document.getElementById('startColumn').value
-      });
-
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-
+    function loadSettings() {
       google.script.run
-        .withSuccessHandler(function() {
-          submitBtn.disabled = false;
-          showNotice('Settings saved.', 'success');
+        .withSuccessHandler(function(data) {
+          document.getElementById('loading').classList.add('hidden');
+          var select = document.getElementById('defaultBoard');
+          select.innerHTML = '<option value="">First board in the list</option>' + data.boards.map(function(board) {
+            return '<option value="' + escapeHtml(board.id) + '">' + escapeHtml(board.name) + '</option>';
+          }).join('');
+          select.value = data.settings.defaultBoard;
+          if (select.value !== data.settings.defaultBoard) select.value = '';
+          boards = data.boards;
+          startColumn = data.settings.startColumn;
+          fillOptions('wipEnforcement', data.wipModes, data.settings.wipEnforcement);
+          fillOptions('swimlaneField', data.swimlaneFields, data.settings.swimlaneField);
+          renderStartColumns();
+          select.addEventListener('change', renderStartColumns);
+          document.getElementById('autoAssign').checked = data.settings.autoAssign;
+          document.getElementById('versionInfo').textContent = 'KanbanFlow ' + data.version + ' - dates use the spreadsheet time zone (' + data.timeZone + ').';
+          document.getElementById('settingsForm').classList.remove('hidden');
         })
         .withFailureHandler(function(error) {
-          submitBtn.disabled = false;
-          showNotice('Error saving settings: ' + error, 'error');
+          document.getElementById('loading').classList.add('hidden');
+          showMessage('Could not load settings: ' + errorText(error), 'error');
         })
-        .saveSettings(updated);
-    });
+        .getSettingsData();
+    }
 
-    document.addEventListener('DOMContentLoaded', init);
+    function saveSettingsForm(event) {
+      event.preventDefault();
+      var button = document.getElementById('saveButton');
+      button.disabled = true;
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.disabled = false;
+          if (result && result.success) showMessage('Settings saved.', 'success');
+          else showMessage((result && result.error) || 'The settings could not be saved.', 'error');
+        })
+        .withFailureHandler(function(error) {
+          button.disabled = false;
+          showMessage('Error saving settings: ' + errorText(error), 'error');
+        })
+        .saveSettings({
+          defaultBoard: document.getElementById('defaultBoard').value,
+          wipEnforcement: document.getElementById('wipEnforcement').value,
+          swimlaneField: document.getElementById('swimlaneField').value,
+          startColumn: document.getElementById('startColumn').value,
+          autoAssign: document.getElementById('autoAssign').checked
+        });
+    }
+
+    var boards = [];
+    var startColumn = '';
+
+    function fillOptions(id, options, selected) {
+      document.getElementById(id).innerHTML = options.map(function(option) {
+        return '<option value="' + escapeHtml(option.value) + '"' + (option.value === selected ? ' selected' : '') + '>' + escapeHtml(option.label) + '</option>';
+      }).join('');
+    }
+
+    // The start column list follows the board the settings point at, so it only offers columns that
+    // board really has.
+    function renderStartColumns() {
+      var boardId = document.getElementById('defaultBoard').value;
+      var board = boards.filter(function(b) { return b.id === boardId; })[0] || boards[0];
+      var select = document.getElementById('startColumn');
+      var chosen = select.value || startColumn;
+      var html = '<option value="">First column after the backlog (automatic)</option>';
+      (board ? board.columns : []).forEach(function(column) {
+        html += '<option value="' + escapeHtml(column.name) + '">' + escapeHtml(column.name) + '</option>';
+      });
+      select.innerHTML = html;
+      select.value = chosen;
+      if (select.value !== chosen) select.value = '';
+    }
+
+    function showMessage(text, type) {
+      var box = document.getElementById('message');
+      box.textContent = text;
+      box.className = 'message ' + type;
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function errorText(error) {
+      return error && error.message ? error.message : String(error);
+    }
   </script>
 </body>
 </html>
