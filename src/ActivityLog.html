@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>Activity Log</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #333;
+      background: #f5f7fa;
+      line-height: 1.5;
+      padding: 15px;
+    }
+
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      font-weight: 600;
+      font-size: 15px;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-refresh {
+      background: transparent;
+      color: #3498db;
+      border: 1px solid #3498db;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-refresh:hover {
+      background: #3498db;
+      color: white;
+    }
+
+    .activity-list {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      padding: 5px 18px;
+    }
+
+    .activity-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+
+    .activity-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e3f2fd;
+      color: #1976d2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .activity-icon.task { background: #e3f2fd; color: #1976d2; }
+    .activity-icon.board { background: #e8f5e8; color: #388e3c; }
+    .activity-icon.member { background: #fff3e0; color: #f57c00; }
+
+    .activity-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .activity-details {
+      font-size: 13px;
+      color: #2c3e50;
+      word-wrap: break-word;
+    }
+
+    .activity-meta {
+      font-size: 11px;
+      color: #95a5a6;
+      margin-top: 2px;
+    }
+
+    .empty-list {
+      text-align: center;
+      padding: 30px 10px;
+      color: #95a5a6;
+      font-style: italic;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <div class="header-title"><i class="fas fa-history"></i> Recent Activity</div>
+    <button class="btn-refresh" onclick="refreshActivity()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+
+  <div class="activity-list" id="activityList"></div>
+
+  <script>
+    let activities = <?!= JSON.stringify(activities).replace(/</g, '\\u003c') ?>;
+
+    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+    function iconFor(entityType) {
+      if (entityType === 'board') return { cls: 'board', icon: 'fa-columns' };
+      if (entityType === 'member') return { cls: 'member', icon: 'fa-user' };
+      return { cls: 'task', icon: 'fa-tasks' };
+    }
+
+    function formatTimestamp(ts) {
+      if (!ts) return '';
+      const date = new Date(ts);
+      if (isNaN(date.getTime())) return String(ts);
+      return date.toLocaleString();
+    }
+
+    function renderActivities() {
+      const container = document.getElementById('activityList');
+
+      if (!activities || activities.length === 0) {
+        container.innerHTML = '<div class="empty-list">No activity recorded yet.</div>';
+        return;
+      }
+
+      let html = '';
+      activities.forEach(function(activity) {
+        const icon = iconFor(activity.entity_type);
+        html += '<div class="activity-item">' +
+          '<div class="activity-icon ' + icon.cls + '"><i class="fas ' + icon.icon + '"></i></div>' +
+          '<div class="activity-body">' +
+            '<div class="activity-details">' + escapeHtml(activity.details || activity.action) + '</div>' +
+            '<div class="activity-meta">' + escapeHtml(activity.user) + ' &middot; ' + escapeHtml(formatTimestamp(activity.timestamp)) + '</div>' +
+          '</div>' +
+        '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    function refreshActivity() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          activities = result || [];
+          renderActivities();
+        })
+        .getRecentActivity(50);
+    }
+
+    document.addEventListener('DOMContentLoaded', renderActivities);
+  </script>
+</body>
+</html>

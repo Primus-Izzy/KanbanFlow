@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>Team Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #333;
+      background: #f5f7fa;
+      line-height: 1.5;
+      padding: 15px;
+    }
+
+    .section {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      padding: 18px;
+      margin-bottom: 15px;
+    }
+
+    .section-title {
+      font-weight: 600;
+      font-size: 15px;
+      color: #2c3e50;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .member-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .member-item:last-child {
+      border-bottom: none;
+    }
+
+    .member-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #3498db;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .member-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .member-name {
+      font-weight: 600;
+      color: #2c3e50;
+      font-size: 13px;
+    }
+
+    .member-email {
+      font-size: 12px;
+      color: #7f8c8d;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .member-role {
+      background: #e3f2fd;
+      color: #1976d2;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .empty-list {
+      text-align: center;
+      padding: 25px 10px;
+      color: #95a5a6;
+      font-style: italic;
+      font-size: 13px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: #2c3e50;
+      font-size: 13px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #e1e8ed;
+      border-radius: 8px;
+      font-size: 13px;
+      transition: all 0.2s ease;
+      background: #fafafa;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+      background: white;
+    }
+
+    .btn {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      font-family: 'Inter', sans-serif;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn:hover {
+      background: #229954;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .notice {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .notice.error {
+      display: block;
+      background: #fee;
+      color: #d32f2f;
+      border: 1px solid #f5c6cb;
+    }
+
+    .notice.success {
+      display: block;
+      background: #e8f5e8;
+      color: #388e3c;
+      border: 1px solid #c3e6cb;
+    }
+  </style>
+</head>
+<body>
+  <div class="section">
+    <div class="section-title"><i class="fas fa-users"></i> Team Members</div>
+    <div id="memberList"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><i class="fas fa-user-plus"></i> Add Member</div>
+    <div id="notice" class="notice"></div>
+    <form id="addMemberForm">
+      <div class="form-group">
+        <label class="form-label" for="memberName">Name</label>
+        <input type="text" class="form-control" id="memberName" placeholder="Full name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="memberEmail">Email</label>
+        <input type="email" class="form-control" id="memberEmail" placeholder="name@example.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="memberRole">Role</label>
+        <select class="form-control" id="memberRole">
+          <option value="Member" selected>Member</option>
+          <option value="Owner">Owner</option>
+          <option value="Admin">Admin</option>
+          <option value="Viewer">Viewer</option>
+        </select>
+      </div>
+      <button type="submit" class="btn" id="submitBtn">
+        <i class="fas fa-user-plus"></i> Add Team Member
+      </button>
+    </form>
+  </div>
+
+  <script>
+    let members = <?!= JSON.stringify(members).replace(/</g, '\\u003c') ?>;
+
+    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+    function getInitials(name) {
+      return String(name || '?').split(' ').map(function(n) { return n[0]; }).join('').toUpperCase().substring(0, 2);
+    }
+
+    function renderMembers() {
+      const container = document.getElementById('memberList');
+
+      if (!members || members.length === 0) {
+        container.innerHTML = '<div class="empty-list">No team members yet. Add the first one below.</div>';
+        return;
+      }
+
+      let html = '';
+      members.forEach(function(member) {
+        html += '<div class="member-item">' +
+          '<div class="member-avatar">' + escapeHtml(getInitials(member.name)) + '</div>' +
+          '<div class="member-info">' +
+            '<div class="member-name">' + escapeHtml(member.name) + '</div>' +
+            '<div class="member-email">' + escapeHtml(member.email) + '</div>' +
+          '</div>' +
+          '<span class="member-role">' + escapeHtml(member.role) + '</span>' +
+        '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    function refreshMembers() {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          members = result || [];
+          renderMembers();
+        })
+        .getTeamMembers();
+    }
+
+    function showNotice(message, type) {
+      const notice = document.getElementById('notice');
+      notice.textContent = message;
+      notice.className = 'notice ' + type;
+      setTimeout(function() { notice.className = 'notice'; }, 4000);
+    }
+
+    document.getElementById('addMemberForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const memberData = {
+        name: document.getElementById('memberName').value.trim(),
+        email: document.getElementById('memberEmail').value.trim(),
+        role: document.getElementById('memberRole').value
+      };
+
+      if (!memberData.name || !memberData.email) {
+        showNotice('Name and email are required.', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          submitBtn.disabled = false;
+          if (result && result.success) {
+            document.getElementById('addMemberForm').reset();
+            showNotice('Team member added.', 'success');
+            refreshMembers();
+          } else {
+            showNotice('Error: ' + ((result && result.error) || 'Unknown error'), 'error');
+          }
+        })
+        .withFailureHandler(function(error) {
+          submitBtn.disabled = false;
+          showNotice('Error adding member: ' + error, 'error');
+        })
+        .addTeamMember(memberData);
+    });
+
+    document.addEventListener('DOMContentLoaded', renderMembers);
+  </script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>Create Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #333;
+      background: white;
+      line-height: 1.5;
+      padding: 20px 25px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #2c3e50;
+      font-size: 14px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e1e8ed;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: all 0.2s ease;
+      background: #fafafa;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+      background: white;
+    }
+
+    .btn {
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn:hover {
+      background: #2980b9;
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: #27ae60;
+    }
+
+    .btn-success:hover {
+      background: #229954;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #3498db;
+      border: 1px solid #3498db;
+    }
+
+    .btn-outline:hover {
+      background: #3498db;
+      color: white;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 15px;
+      justify-content: flex-end;
+      margin-top: 25px;
+    }
+
+    .notice {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .notice.error {
+      display: block;
+      background: #fee;
+      color: #d32f2f;
+      border: 1px solid #f5c6cb;
+    }
+
+    .notice.success {
+      display: block;
+      background: #e8f5e8;
+      color: #388e3c;
+      border: 1px solid #c3e6cb;
+    }
+
+    .columns-preview {
+      background: #f8f9fa;
+      border: 1px solid #e1e8ed;
+      border-radius: 8px;
+      padding: 15px 20px;
+    }
+
+    .columns-preview-title {
+      font-weight: 600;
+      color: #2c3e50;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .column-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      border: 1px solid #e1e8ed;
+      border-radius: 12px;
+      padding: 5px 12px;
+      margin: 0 8px 8px 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: #2c3e50;
+    }
+
+    .column-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .wip-note {
+      color: #6c757d;
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body>
+  <div id="notice" class="notice"></div>
+
+  <form id="addBoardForm">
+    <div class="form-group">
+      <label class="form-label" for="boardName">Board Name</label>
+      <input type="text" class="form-control" id="boardName" placeholder="e.g. Website Redesign" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="boardDescription">Description</label>
+      <textarea class="form-control" id="boardDescription" rows="3" placeholder="What is this board for?"></textarea>
+    </div>
+
+    <div class="form-group">
+      <div class="columns-preview">
+        <div class="columns-preview-title"><i class="fas fa-columns"></i> The board will be created with these columns</div>
+        <div id="columnsPreview"></div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" onclick="google.script.host.close()">Cancel</button>
+      <button type="submit" class="btn btn-success" id="submitBtn">
+        <i class="fas fa-plus"></i> Create Board
+      </button>
+    </div>
+  </form>
+
+  <script>
+    const DEFAULT_COLUMNS = <?!= JSON.stringify(defaultColumns).replace(/</g, '\\u003c') ?>;
+
+    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+    function renderColumnsPreview() {
+      const container = document.getElementById('columnsPreview');
+      let html = '';
+      DEFAULT_COLUMNS.forEach(function(column) {
+        const wip = column.wipLimit ? ' <span class="wip-note">(WIP ' + escapeHtml(column.wipLimit) + ')</span>' : '';
+        html += '<span class="column-chip"><span class="column-dot" style="background: ' + escapeHtml(column.color) + ';"></span>' + escapeHtml(column.name) + wip + '</span>';
+      });
+      container.innerHTML = html;
+    }
+
+    function showNotice(message, type) {
+      const notice = document.getElementById('notice');
+      notice.textContent = message;
+      notice.className = 'notice ' + type;
+    }
+
+    document.getElementById('addBoardForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const boardData = {
+        name: document.getElementById('boardName').value.trim(),
+        description: document.getElementById('boardDescription').value.trim()
+      };
+
+      if (!boardData.name) {
+        showNotice('Board name is required.', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result && result.success) {
+            showNotice('Board created successfully.', 'success');
+            setTimeout(function() { google.script.host.close(); }, 800);
+          } else {
+            submitBtn.disabled = false;
+            showNotice('Error: ' + ((result && result.error) || 'Unknown error'), 'error');
+          }
+        })
+        .withFailureHandler(function(error) {
+          submitBtn.disabled = false;
+          showNotice('Error creating board: ' + error, 'error');
+        })
+        .createBoard(boardData);
+    });
+
+    document.addEventListener('DOMContentLoaded', renderColumnsPreview);
+  </script>
+</body>
+</html>
