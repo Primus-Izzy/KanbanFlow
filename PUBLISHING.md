@@ -12,7 +12,7 @@ Check the classification Google shows for each scope on the consent screen's Dat
 
 ## 1. Prepare your computer (once)
 
-1. Install [Node.js](https://nodejs.org) 20 or later and [Git](https://git-scm.com).
+1. Install [Node.js](https://nodejs.org) 22 or later and [Git](https://git-scm.com).
 2. Turn on the Apps Script API for your Google account: <https://script.google.com/home/usersettings>.
 3. In this folder: `npm install`, then `npm run deploy -- login` (opens a browser to sign in).
 
@@ -31,8 +31,10 @@ written for KanbanFlow and served by GitHub Pages:
 They are published from the `Primus-Izzy.github.io` repository (Settings > Pages > Deploy from
 branch `main`, folder `/`). For the OAuth consent screen, Google must see that you own the domain:
 in [Google Search Console](https://search.google.com/search-console) add the URL-prefix property
-`https://primus-izzy.github.io/`, choose *HTML file* verification, commit the downloaded file to the root of the
-`Primus-Izzy.github.io` repository, and press Verify. One verification covers all add-ons.
+`https://primus-izzy.github.io/`, choose *HTML file* verification, and put the downloaded file in `publish/site-extra/` of
+the GSheet-Addons repository (the website is rebuilt from that repository each time it is published,
+so a file committed straight to `Primus-Izzy.github.io` would be removed). Once the website has been
+published again with the file, press Verify. One verification covers all add-ons.
 
 ## 3. Create the Apps Script project
 
@@ -97,7 +99,7 @@ In the Cloud console open **Google Auth Platform** (formerly *OAuth consent scre
 | Field | Value |
 |---|---|
 | App name | KanbanFlow |
-| Short description (200 characters max) | Turn a spreadsheet into Kanban boards: drag tasks between columns, set WIP limits, assign work to your team and track progress with burndown and velocity charts. |
+| Short description (200 characters max) | Turn a spreadsheet into Kanban boards: drag tasks between columns, group them in swimlanes, set WIP limits, assign work and measure lead time, cycle time, burndown and velocity. |
 | Detailed description | the `description` text in `marketplace.json` (copy below) |
 | Category | Task management |
 | Application icon 128x128 | `docs/assets/icon-128.png` |
@@ -113,11 +115,11 @@ Detailed description to paste:
 ```text
 KanbanFlow adds Kanban boards to Google Sheets. Open the board from the Extensions menu to see your tasks as cards in columns, drag them from Backlog to Done, and click a card to edit or archive it.
 
-Create as many boards as you need from templates or with your own columns, colours and work-in-progress (WIP) limits. Columns warn when they are getting full, and you can choose to block moves into a full column. Search and filter the board by assignee or priority.
+Create as many boards as you need from templates or with your own columns, colours and work-in-progress (WIP) limits. Choose what a full column does: block the move, warn but allow it, or only show the count. Group the board into swimlanes by assignee, priority or label, and search or filter it by assignee or priority.
 
 Keep a list of team members, see how many open tasks each person has, and assign or reassign many tasks at once. Every change made through KanbanFlow is recorded in an activity log with who made it and when.
 
-The Analytics dialog shows open tasks over the last 30 days, tasks completed per week, average cycle time, overdue work and a per-person performance table, all calculated from your tasks.
+The Analytics dialog shows open tasks over the last 30 days, tasks completed per week, the average days from creation to done, overdue work, a per-person table, and lead time and cycle time measured from the transitions recorded in the activity log (with the number of tasks behind each figure).
 
 Everything is stored in ordinary sheets in your spreadsheet, so you can sort, filter, chart or share the data like any other spreadsheet data. KanbanFlow only accesses the spreadsheet you use it in and sends nothing outside your Google account.
 
@@ -126,12 +128,14 @@ Features:
 - Multiple boards per spreadsheet, created from templates or custom columns
 - Edit board columns later; renamed columns keep their tasks
 - Tasks with priority, assignee, due date, estimated and actual hours and labels
-- Search and filter by assignee or priority
-- WIP limits with warnings and optional enforcement
+- Search and filter by assignee or priority, with a count of what is hidden
+- WIP limits per column: block, warn or show only the count
+- Swimlanes by assignee, priority or label
 - Automatic completion dates when tasks reach the done column
 - Team member list and bulk task assignment with workload overview
 - Activity log of every change
 - Burndown, velocity and team performance analytics
+- Lead time and cycle time measured from the activity log
 - All data stored in the spreadsheet's own sheets
 
 How to use:
@@ -140,8 +144,8 @@ How to use:
 3. Drag cards between columns; click a card to edit or archive it.
 4. Create more boards with Quick Actions > Add Board, or change a board with Edit Board.
 5. Add your team in Team > Manage Members and assign work in Team > Assign Tasks.
-6. Follow progress in Analytics > Burndown Chart, Velocity Report and Team Performance.
-7. Adjust the default board and WIP limit enforcement in Settings.
+6. Follow progress in Analytics > Burndown Chart, Velocity Report, Team Performance and Lead and Cycle Time.
+7. In Settings choose the board to open first, how WIP limits are enforced, the swimlane grouping and the cycle time start column.
 
 KanbanFlow is free and open source: https://github.com/Primus-Izzy/KanbanFlow
 ```
